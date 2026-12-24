@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="多國語言即時翻譯：文字、語音、雙人對話三合一，12 種語言，點麥克風說話即可翻譯並朗讀。" />
+<link rel="icon" href="data:," />
+<title>多國語言即時翻譯</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef3f2; --surface:#ffffff; --surface2:#e3edeb; --ink:#14201e; --muted:#5b6d6a;
+    --line:#d3dfdc; --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#d9efec;
+    --warn:#b45309; --warn-bg:#fef3c7; --danger:#b91c1c; --radius:18px;
+    --shadow:0 10px 30px rgba(15,60,55,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1514; --surface:#17211f; --surface2:#1f2d2a; --ink:#ecf4f2; --muted:#9db3ae;
+      --line:#2a3a37; --accent:#2dd4bf; --accent-ink:#06231f; --accent-soft:#123b36;
+      --warn:#fbbf24; --warn-bg:#3a2c07; --danger:#f87171;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,select,textarea,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .wrap{max-width:960px;margin:0 auto;padding:14px 14px 40px}
+
+  .tabs{
+    position:sticky;top:10px;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+    background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--shadow);
+  }
+  .tab{
+    min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--muted);
+    font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 2px;
+  }
+  .tab svg{width:18px;height:18px;flex:none}
+  .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+  .panel{display:none;margin-top:16px}
+  .panel.active{display:block}
+
+  .langbar{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch;margin-bottom:12px}
+  .langbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px}
+  .langbox label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:2px}
+  .langbox select{
+    width:100%;min-height:36px;border:0;background:transparent;font-size:17px;font-weight:700;
+    padding:2px 24px 2px 0;text-overflow:ellipsis;
+  }
+  .swap{
+    align-self:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
+    background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;
+  }
+  .swap svg{width:20px;height:20px}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .textgrid{display:grid;gap:12px}
+  @media(min-width:760px){.textgrid{grid-template-columns:1fr 1fr}}
+  .pane{padding:16px;display:flex;flex-direction:column;min-height:220px}
+  .pane-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .pane-title{font-size:13px;font-weight:700;color:var(--muted)}
+  .iconbtn{
+    min-width:40px;min-height:40px;border:1px solid var(--line);background:var(--surface2);
+    border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    padding:6px 10px;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;
+  }
+  .iconbtn svg{width:18px;height:18px}
+  .iconbtn[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+  .iconbtn.listening{background:var(--danger);color:#fff;border-color:var(--danger)}
+  textarea{
+    flex:1;width:100%;border:0;resize:vertical;background:transparent;font-size:20px;line-height:1.55;
+    min-height:120px;padding:0;
+  }
+  textarea::placeholder{color:var(--muted)}
+  .output{flex:1;font-size:20px;line-height:1.55;white-space:pre-wrap;word-break:break-word;min-height:120px}
+  .output.placeholder{color:var(--muted)}
+  .pane-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .count{font-size:12px;color:var(--muted)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .status{font-size:13px;color:var(--muted);min-height:20px;margin:10px 2px 0;line-height:1.6}
+  .status.error{color:var(--danger);font-weight:700}
+
+  .phrases{margin-top:16px}
+  .phrases h2{font-size:14px;margin:0 0 8px;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    min-height:40px;border:1px solid var(--line);background:var(--surface);border-radius:999px;
+    padding:8px 14px;font-size:15px;font-weight:500;
+  }
+  .chip:active{background:var(--accent-soft)}
+
+  /* voice */
+  .speak-card{padding:22px 18px;text-align:center}
+  .speak-input{
+    width:100%;border:1px solid var(--line);border-radius:14px;background:var(--surface2);
+    font-size:19px;line-height:1.55;padding:14px;min-height:80px;resize:vertical;text-align:left;
+  }
+  .speak-big{
+    width:118px;height:118px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);
+    display:grid;place-items:center;margin:20px auto 12px;box-shadow:0 14px 34px rgba(15,118,110,.35);
+  }
+  .speak-big svg{width:52px;height:52px}
+  .speak-big.listening{background:var(--danger);color:#fff;animation:pulse 1.2s ease-out infinite}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(185,28,28,.45)}
+    100%{box-shadow:0 0 0 26px rgba(185,28,28,0)}
+  }
+  .speak-hint{font-weight:700;font-size:18px;margin:0}
+  .speak-sub{color:var(--muted);font-size:14px;margin:6px 0 0;line-height:1.6}
+  .speak-result{margin-top:18px;text-align:left;display:grid;gap:12px}
+  .speak-result .box{background:var(--surface2);border-radius:14px;padding:14px 16px}
+  .speak-result .box .lbl{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
+  .speak-result .box .txt{font-size:24px;font-weight:700;line-height:1.5;white-space:pre-wrap;word-break:break-word;min-height:36px}
+  .speak-result .box .txt.placeholder{color:var(--muted);font-size:16px;font-weight:500}
+  .toggle-row{display:flex;justify-content:center;gap:8px;margin-top:16px;flex-wrap:wrap}
+
+  /* conversation */
+  .conv{display:grid;gap:12px;max-width:720px;margin:0 auto}
+  .conv-half{padding:18px;display:flex;flex-direction:column;min-height:250px}
+  .conv-half.top{transform:rotate(180deg)}
+  .conv-half .who{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+  .conv-text{flex:1;font-size:24px;font-weight:700;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+  .conv-text.placeholder{color:var(--muted);font-weight:500;font-size:18px}
+  .conv-sub{color:var(--muted);font-size:15px;line-height:1.5;margin-top:6px;white-space:pre-wrap;word-break:break-word}
+  .conv-row{display:flex;gap:8px;margin-top:14px}
+  .conv-input{
+    flex:1;min-width:0;min-height:52px;border:1px solid var(--line);border-radius:999px;
+    background:var(--surface2);padding:10px 18px;font-size:17px;
+  }
+  .conv-mic{
+    width:52px;height:52px;border-radius:50%;border:0;flex:none;
+    background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;
+    box-shadow:0 8px 20px rgba(15,118,110,.30);
+  }
+  .conv-mic svg{width:24px;height:24px}
+  .conv-mic.listening{background:var(--danger);color:#fff;animation:pulse 1.2s ease-out infinite}
+  .conv-send{
+    min-height:52px;border:0;border-radius:999px;background:var(--accent-soft);color:var(--accent);
+    font-size:16px;font-weight:900;padding:10px 18px;flex:none;
+  }
+  .conv-note{text-align:center;color:var(--muted);font-size:14px;line-height:1.7;margin:12px 4px 0}
+
+  /* history */
+  .hist-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .hist-note{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 12px}
+  .hist-list{display:grid;gap:10px}
+  .hist-item{padding:14px 16px}
+  .hist-meta{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:6px}
+  .hist-src{font-size:16px;line-height:1.55;word-break:break-word}
+  .hist-tgt{font-size:18px;font-weight:700;line-height:1.55;margin-top:4px;word-break:break-word}
+  .hist-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .empty{padding:34px 18px;text-align:center;color:var(--muted);line-height:1.8}
+  .empty strong{color:var(--ink);display:block;font-size:17px;margin-bottom:4px}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:var(--ink);color:var(--bg);border-radius:999px;
+    padding:10px 18px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:50;
+    max-width:calc(100vw - 32px);text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){
+    .toast{transition:none}
+    .speak-big.listening,.conv-mic.listening{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="tabs" role="tablist" aria-label="翻譯模式">
+    <button class="tab" role="tab" id="tab-text" aria-selected="true" data-mode="text">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5h16v2M12 5v14M9 19h6"/></svg>文字
+    </button>
+    <button class="tab" role="tab" id="tab-speak" aria-selected="false" data-mode="speak">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>語音
+    </button>
+    <button class="tab" role="tab" id="tab-conv" aria-selected="false" data-mode="conv">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/></svg>對話
+    </button>
+    <button class="tab" role="tab" id="tab-history" aria-selected="false" data-mode="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>紀錄
+    </button>
+  </nav>
+
+  <!-- TEXT -->
+  <section class="panel active" id="panel-text" role="tabpanel" aria-labelledby="tab-text">
+    <div class="langbar">
+      <div class="langbox"><label for="textSrc">原文語言</label><select id="textSrc"></select></div>
+      <button class="swap" data-swap aria-label="交換語言">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 21l-4-4 4-4"/></svg>
+      </button>
+      <div class="langbox"><label for="textTgt">翻譯成</label><select id="textTgt"></select></div>
+    </div>
+
+    <div class="textgrid">
+      <div class="card pane">
+        <div class="pane-head">
+          <span class="pane-title" id="textSrcName">繁體中文</span>
+          <button class="iconbtn" id="textClear">清除</button>
+        </div>
+        <textarea id="textInput" maxlength="1000" placeholder="在這裡打字，會自動翻譯…也可以按下方麥克風說話" aria-label="輸入要翻譯的文字"></textarea>
+        <div class="pane-foot">
+          <span class="count"><span id="charCount">0</span> / 1000</span>
+          <div class="actions">
+            <button class="iconbtn" id="textMic" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg><span id="textMicLbl">語音輸入</span>
+            </button>
+            <button class="iconbtn" id="textSpeakSrc">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg>朗讀原文
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pane">
+        <div class="pane-head">
+          <span class="pane-title" id="textTgtName">日本語（日文）</span>
+          <button class="iconbtn" id="textFav" aria-pressed="false" aria-label="收藏這句翻譯">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></svg>收藏
+          </button>
+        </div>
+        <div class="output placeholder" id="textOutput">譯文會出現在這裡</div>
+        <div class="pane-foot">
+          <span class="count" id="textState"></span>
+          <div class="actions">
+            <button class="iconbtn" id="textCopy">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>複製
+            </button>
+            <button class="iconbtn" id="textSpeakTgt">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg>朗讀譯文
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="status" id="textStatus" role="status"></p>
+
+    <div class="phrases">
+      <h2>常用句（點一下直接翻譯）</h2>
+      <div class="chips" id="phraseChips"></div>
+    </div>
+  </section>
+
+  <!-- VOICE -->
+  <section class="panel" id="panel-speak" role="tabpanel" aria-labelledby="tab-speak">
+    <div class="langbar">
+      <div class="langbox"><label for="speakSrc">我說</label><select id="speakSrc"></select></div>
+      <button class="swap" data-swap aria-label="交換語言">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 21l-4-4 4-4"/></svg>
+      </button>
+      <div class="langbox"><label for="speakTgt">翻譯成</label><select id="speakTgt"></select></div>
+    </div>
+    <div class="card speak-card">
+      <button class="speak-big" id="voiceGo" aria-label="按麥克風開始說話" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+      </button>
+      <p class="speak-hint" id="voiceHint">點麥克風，開始說話</p>
+      <p class="speak-sub" id="voiceSub">說完會自動翻譯，譯文放大顯示並唸出來給對方聽。<br>第一次使用請允許麥克風權限，建議用 Chrome 開啟。</p>
+      <div class="speak-result">
+        <div class="box"><div class="lbl" id="speakSrcLbl">我說的</div><div class="txt placeholder" id="speakSrcText">你說的話會出現在這裡</div></div>
+        <div class="box"><div class="lbl" id="speakTgtLbl">譯文</div><div class="txt placeholder" id="speakTgtText">譯文會出現在這裡</div></div>
+      </div>
+      <textarea class="speak-input" id="speakInput" maxlength="500" placeholder="不方便說話時，也可以打字再按下方「翻譯打的字」…" aria-label="輸入要翻譯並朗讀的文字" style="margin-top:16px"></textarea>
+      <div class="toggle-row">
+        <button class="iconbtn" id="speakTypeGo">翻譯打的字並朗讀</button>
+        <button class="iconbtn" id="speakAuto" aria-pressed="true">自動朗讀譯文：開</button>
+        <button class="iconbtn" id="speakAgain">再唸一次</button>
+        <button class="iconbtn" id="speakCopy">複製譯文</button>
+      </div>
+      <p class="status" id="speakStatus" role="status"></p>
+    </div>
+  </section>
+
+  <!-- CONVERSATION -->
+  <section class="panel" id="panel-conv" role="tabpanel" aria-labelledby="tab-conv">
+    <div class="langbar">
+      <div class="langbox"><label for="convBottomLang">我（下半部）</label><select id="convBottomLang"></select></div>
+      <button class="swap" data-swap aria-label="交換語言">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 21l-4-4 4-4"/></svg>
+      </button>
+      <div class="langbox"><label for="convTopLang">對方（上半部）</label><select id="convTopLang"></select></div>
+    </div>
+    <div class="conv">
+      <div class="card conv-half top">
+        <div class="who" id="convTopWho">對方</div>
+        <div class="conv-text placeholder" id="convTopText">譯文會顯示在這裡，給對面的人看</div>
+        <div class="conv-sub" id="convTopSub"></div>
+        <form class="conv-row" id="convTopForm">
+          <button class="conv-mic" type="button" id="convTopMic" aria-label="對方按麥克風說話" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+          </button>
+          <input class="conv-input" id="convTopInput" maxlength="500" autocomplete="off" aria-label="對方輸入文字">
+          <button class="conv-send" type="submit">翻譯</button>
+        </form>
+      </div>
+      <div class="card conv-half">
+        <div class="who" id="convBottomWho">我</div>
+        <div class="conv-text placeholder" id="convBottomText">按下方麥克風說話，譯文會翻給對方並唸出來</div>
+        <div class="conv-sub" id="convBottomSub"></div>
+        <form class="conv-row" id="convBottomForm">
+          <button class="conv-mic" type="button" id="convBottomMic" aria-label="我按麥克風說話" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+          </button>
+          <input class="conv-input" id="convBottomInput" maxlength="500" autocomplete="off" aria-label="我輸入文字">
+          <button class="conv-send" type="submit">翻譯</button>
+        </form>
+      </div>
+    </div>
+    <p class="conv-note">把手機放在兩人中間：上半部已轉正給對面的人看。<br>兩人輪流按自己那邊的麥克風說話，說完自動翻譯並朗讀；也可以打字按「翻譯」。</p>
+    <p class="status" id="convStatus" role="status" style="text-align:center"></p>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="panel" id="panel-history" role="tabpanel" aria-labelledby="tab-history">
+    <div class="hist-head">
+      <div class="actions">
+        <button class="iconbtn" id="histAll" aria-pressed="true">全部紀錄</button>
+        <button class="iconbtn" id="histFavOnly" aria-pressed="false">只看收藏</button>
+      </div>
+      <button class="iconbtn" id="histClear">清除全部</button>
+    </div>
+    <p class="hist-note">紀錄只保留這次開啟期間，關閉或重新整理頁面就會清除。</p>
+    <div class="hist-list" id="histList"></div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var LANGS = [
+    {code:"zh-TW", name:"繁體中文", native:"繁體中文", speech:"zh-TW"},
+    {code:"ja",    name:"日文",     native:"日本語",     speech:"ja-JP"},
+    {code:"en",    name:"英文",     native:"English",   speech:"en-US"},
+    {code:"ko",    name:"韓文",     native:"한국어",     speech:"ko-KR"},
+    {code:"vi",    name:"越南文",   native:"Tiếng Việt", speech:"vi-VN"},
+    {code:"th",    name:"泰文",     native:"ไทย",       speech:"th-TH"},
+    {code:"id",    name:"印尼文",   native:"Bahasa Indonesia", speech:"id-ID"},
+    {code:"tl",    name:"菲律賓文", native:"Filipino",  speech:"fil-PH"},
+    {code:"zh-CN", name:"簡體中文", native:"简体中文",   speech:"zh-CN"},
+    {code:"es",    name:"西班牙文", native:"Español",   speech:"es-ES"},
+    {code:"fr",    name:"法文",     native:"Français",  speech:"fr-FR"},
+    {code:"de",    name:"德文",     native:"Deutsch",   speech:"de-DE"}
+  ];
+
+  /* Built-in common phrases: instant, and they work even without network. */
+  var PHRASES = [
+    {"zh-TW":"你好","en":"Hello","ja":"こんにちは","ko":"안녕하세요","vi":"Xin chào","th":"สวัสดี","id":"Halo","tl":"Kumusta","zh-CN":"你好","es":"Hola","fr":"Bonjour","de":"Hallo"},
+    {"zh-TW":"謝謝你","en":"Thank you","ja":"ありがとうございます","ko":"감사합니다","vi":"Cảm ơn bạn","th":"ขอบคุณ","id":"Terima kasih","tl":"Salamat","zh-CN":"谢谢你","es":"Gracias","fr":"Merci","de":"Danke"},
+    {"zh-TW":"請問廁所在哪裡？","en":"Excuse me, where is the restroom?","ja":"すみません、トイレはどこですか？","ko":"실례합니다, 화장실이 어디예요?","vi":"Xin lỗi, nhà vệ sinh ở đâu?","th":"ขอโทษครับ ห้องน้ำอยู่ที่ไหน","id":"Permisi, di mana toilet?","tl":"Paumanhin, nasaan ang banyo?","zh-CN":"请问厕所在哪里？","es":"Disculpe, ¿dónde está el baño?","fr":"Excusez-moi, où sont les toilettes ?","de":"Entschuldigung, wo ist die Toilette?"},
+    {"zh-TW":"這個多少錢？","en":"How much is this?","ja":"これはいくらですか？","ko":"이거 얼마예요?","vi":"Cái này bao nhiêu tiền?","th":"อันนี้ราคาเท่าไหร่","id":"Berapa harga ini?","tl":"Magkano ito?","zh-CN":"这个多少钱？","es":"¿Cuánto cuesta esto?","fr":"Combien ça coûte ?","de":"Wie viel kostet das?"},
+    {"zh-TW":"我需要幫助","en":"I need help","ja":"助けてください","ko":"도움이 필요해요","vi":"Tôi cần giúp đỡ","th":"ฉันต้องการความช่วยเหลือ","id":"Saya butuh bantuan","tl":"Kailangan ko ng tulong","zh-CN":"我需要帮助","es":"Necesito ayuda","fr":"J'ai besoin d'aide","de":"Ich brauche Hilfe"},
+    {"zh-TW":"請說慢一點","en":"Please speak more slowly","ja":"ゆっくり話してください","ko":"천천히 말씀해 주세요","vi":"Xin hãy nói chậm lại","th":"กรุณาพูดช้าลงหน่อย","id":"Tolong bicara lebih pelan","tl":"Pakibagal po ang pagsasalita","zh-CN":"请说慢一点","es":"Por favor, hable más despacio","fr":"Parlez plus lentement, s'il vous plaît","de":"Bitte sprechen Sie langsamer"},
+    {"zh-TW":"我聽不懂","en":"I don't understand","ja":"わかりません","ko":"이해하지 못해요","vi":"Tôi không hiểu","th":"ฉันไม่เข้าใจ","id":"Saya tidak mengerti","tl":"Hindi ko maintindihan","zh-CN":"我听不懂","es":"No entiendo","fr":"Je ne comprends pas","de":"Ich verstehe nicht"},
+    {"zh-TW":"可以刷卡嗎？","en":"Can I pay by card?","ja":"カードで払えますか？","ko":"카드로 결제할 수 있나요?","vi":"Tôi có thể trả bằng thẻ không?","th":"จ่ายด้วยบัตรได้ไหม","id":"Bisakah saya bayar dengan kartu?","tl":"Pwede bang magbayad gamit ang card?","zh-CN":"可以刷卡吗？","es":"¿Puedo pagar con tarjeta?","fr":"Puis-je payer par carte ?","de":"Kann ich mit Karte zahlen?"},
+    {"zh-TW":"請帶我去這個地址","en":"Please take me to this address","ja":"この住所まで連れて行ってください","ko":"이 주소로 데려다 주세요","vi":"Xin đưa tôi đến địa chỉ này","th":"กรุณาพาไปตามที่อยู่นี้","id":"Tolong antar saya ke alamat ini","tl":"Pakidala po ako sa address na ito","zh-CN":"请带我去这个地址","es":"Por favor, lléveme a esta dirección","fr":"Emmenez-moi à cette adresse, s'il vous plaît","de":"Bitte bringen Sie mich zu dieser Adresse"},
+    {"zh-TW":"不好意思，請讓我過一下","en":"Excuse me, please let me pass","ja":"すみません、通してください","ko":"실례합니다, 지나가겠습니다","vi":"Xin lỗi, cho tôi đi qua","th":"ขอโทษครับ ขอทางหน่อย","id":"Permisi, saya mau lewat","tl":"Paumanhin, makikiraan po","zh-CN":"不好意思，请让我过一下","es":"Perdón, déjeme pasar, por favor","fr":"Pardon, laissez-moi passer, s'il vous plaît","de":"Entschuldigung, lassen Sie mich bitte vorbei"}
+  ];
+
+  var state = {
+    src:"zh-TW", tgt:"ja",
+    history:[], nextId:1, favOnly:false, autoSpeak:true,
+    lastTextResult:null, lastSpeakResult:null
+  };
+  var cache = {};
+
+  function $(id){ return document.getElementById(id); }
+  function langOf(code){ for(var i=0;i<LANGS.length;i++) if(LANGS[i].code===code) return LANGS[i]; return LANGS[0]; }
+  function labelOf(code){ var l=langOf(code); return l.native===l.name ? l.name : l.native+"（"+l.name+"）"; }
+
+  var toastTimer=null;
+  function toast(msg){
+    var t=$("toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove("show"); },2600);
+  }
+
+  /* ---------- language selects ---------- */
+  var selectIds = {src:["textSrc","speakSrc","convBottomLang"], tgt:["textTgt","speakTgt","convTopLang"]};
+  function fillSelect(sel){
+    LANGS.forEach(function(l){
+      var o=document.createElement("option"); o.value=l.code;
+      o.textContent = l.native===l.name ? l.name : l.name+" · "+l.native;
+      sel.appendChild(o);
+    });
+  }
+  selectIds.src.concat(selectIds.tgt).forEach(function(id){ fillSelect($(id)); });
+
+  function syncLangs(){
+    selectIds.src.forEach(function(id){ $(id).value=state.src; });
+    selectIds.tgt.forEach(function(id){ $(id).value=state.tgt; });
+    $("textSrcName").textContent=labelOf(state.src);
+    $("textTgtName").textContent=labelOf(state.tgt);
+    $("speakSrcLbl").textContent="我說的（"+langOf(state.src).name+"）";
+    $("speakTgtLbl").textContent="譯文（"+langOf(state.tgt).name+"）";
+    $("convBottomWho").textContent="我 · "+labelOf(state.src);
+    $("convTopWho").textContent="對方 · "+labelOf(state.tgt);
+    $("convBottomInput").placeholder="用"+langOf(state.src).name+"打字，或按麥克風…";
+    $("convTopInput").placeholder="用"+langOf(state.tgt).name+"打字，或按麥克風…";
+  }
+  function setLang(which, code){
+    if(which==="src"){
+      if(code===state.tgt) state.tgt=state.src;
+      state.src=code;
+    }else{
+      if(code===state.src) state.src=state.tgt;
+      state.tgt=code;
+    }
+    syncLangs();
+    if($("textInput").value.trim()) scheduleTextTranslate(150);
+  }
+  selectIds.src.forEach(function(id){ $(id).addEventListener("change",function(){ setLang("src",this.value); }); });
+  selectIds.tgt.forEach(function(id){ $(id).addEventListener("change",function(){ setLang("tgt",this.value); }); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-swap]"),function(btn){
+    btn.addEventListener("click",function(){
+      var tmp=state.src; state.src=state.tgt; state.tgt=tmp; syncLangs();
+      var out=state.lastTextResult;
+      if(out && out.translated){ $("textInput").value=out.translated; updateCount(); scheduleTextTranslate(150); }
+      else if($("textInput").value.trim()) scheduleTextTranslate(150);
+    });
+  });
+
+  /* ---------- tabs ---------- */
+  var tabs=Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  tabs.forEach(function(tab){
+    tab.addEventListener("click",function(){
+      stopListening();
+      tabs.forEach(function(t){ t.setAttribute("aria-selected", t===tab ? "true":"false"); });
+      ["text","speak","conv","history"].forEach(function(m){
+        $("panel-"+m).classList.toggle("active", m===tab.getAttribute("data-mode"));
+      });
+      if(tab.getAttribute("data-mode")==="history") renderHistory();
+      window.scrollTo({top:0});
+    });
+  });
+
+  /* ---------- translation engines ----------
+     Built-in phrases first (instant / offline), then free online engines:
+     Google Translate's public endpoint, with MyMemory as fallback.
+     No API key needed, so this single file works on any static host. */
+  function phraseLookup(text, sl, tl){
+    var norm=text.trim();
+    for(var i=0;i<PHRASES.length;i++){
+      var p=PHRASES[i];
+      if(p[sl] && p[sl].trim()===norm && p[tl]) return p[tl];
+    }
+    return null;
+  }
+  function fetchWithTimeout(url, ms){
+    if(typeof AbortController==="undefined") return fetch(url);
+    var ctrl=new AbortController();
+    var timer=setTimeout(function(){ ctrl.abort(); }, ms||12000);
+    return fetch(url,{signal:ctrl.signal}).then(function(r){ clearTimeout(timer); return r; },
+      function(e){ clearTimeout(timer); throw e; });
+  }
+  function chunkText(text){
+    if(text.length<=350) return [text];
+    var parts=text.match(/[^。！？.!?\n]+[。！？.!?\n]*/g) || [text];
+    var chunks=[], cur="";
+    parts.forEach(function(p){
+      if((cur+p).length>350 && cur){ chunks.push(cur); cur=p; }
+      else cur+=p;
+      while(cur.length>350){ chunks.push(cur.slice(0,350)); cur=cur.slice(350); }
+    });
+    if(cur) chunks.push(cur);
+    return chunks;
+  }
+  function googleChunk(text, sl, tl){
+    var url="https://translate.googleapis.com/translate_a/single?client=gtx"
+      +"&sl="+encodeURIComponent(sl)+"&tl="+encodeURIComponent(tl)
+      +"&dt=t&q="+encodeURIComponent(text);
+    return fetchWithTimeout(url).then(function(r){
+      if(!r.ok) throw new Error("google-"+r.status);
+      return r.json();
+    }).then(function(data){
+      if(!data || !data[0]) throw new Error("google-empty");
+      var out="";
+      data[0].forEach(function(seg){ if(seg && seg[0]) out+=seg[0]; });
+      if(!out) throw new Error("google-empty");
+      return out;
+    });
+  }
+  function myMemoryChunk(text, sl, tl){
+    var url="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)
+      +"&langpair="+encodeURIComponent(sl+"|"+tl);
+    return fetchWithTimeout(url).then(function(r){
+      if(!r.ok) throw new Error("mymemory-"+r.status);
+      return r.json();
+    }).then(function(data){
+      var out=data && data.responseData && data.responseData.translatedText;
+      if(!out || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID/i.test(out)) throw new Error("mymemory-empty");
+      return out;
+    });
+  }
+  function translateChunk(text, sl, tl){
+    return googleChunk(text,sl,tl).catch(function(){ return myMemoryChunk(text,sl,tl); });
+  }
+  var FAIL_MSG="翻譯失敗，請檢查網路後再試一次。常用句不用網路也能翻。";
+  function translate(text, sl, tl){
+    var key=sl+"|"+tl+"|"+text;
+    if(cache[key]) return Promise.resolve(cache[key]);
+    var phrase=phraseLookup(text,sl,tl);
+    if(phrase){ cache[key]=phrase; return Promise.resolve(phrase); }
+    var chunks=chunkText(text);
+    var chain=Promise.resolve([]);
+    chunks.forEach(function(c){
+      chain=chain.then(function(acc){
+        return translateChunk(c,sl,tl).then(function(out){ acc.push(out); return acc; });
+      });
+    });
+    return chain.then(function(parts){
+      var out=parts.join("");
+      if(!out) throw new Error("empty");
+      cache[key]=out; return out;
+    });
+  }
+
+  /* ---------- history (this session only) ---------- */
+  function addHistory(srcText, translated, sl, tl){
+    for(var i=0;i<state.history.length;i++){
+      var h=state.history[i];
+      if(h.srcText===srcText && h.sl===sl && h.tl===tl){
+        h.translated=translated;
+        state.history.splice(i,1); state.history.unshift(h);
+        return h;
+      }
+    }
+    var item={id:state.nextId++, srcText:srcText, translated:translated, sl:sl, tl:tl, fav:false};
+    state.history.unshift(item);
+    if(state.history.length>60) state.history.length=60;
+    return item;
+  }
+  function renderHistory(){
+    var list=$("histList"); list.innerHTML="";
+    var items=state.history.filter(function(h){ return !state.favOnly || h.fav; });
+    if(!items.length){
+      var empty=document.createElement("div"); empty.className="card empty";
+      empty.innerHTML="<strong>"+(state.favOnly?"還沒有收藏":"還沒有翻譯紀錄")+"</strong>"
+        +(state.favOnly?"在文字模式或紀錄裡按星星，就能收藏常用句。":"翻譯過的句子會出現在這裡，方便回頭查看和朗讀。");
+      list.appendChild(empty); return;
+    }
+    items.forEach(function(h){
+      var card=document.createElement("div"); card.className="card hist-item";
+      var meta=document.createElement("div"); meta.className="hist-meta";
+      meta.textContent=langOf(h.sl).name+" → "+langOf(h.tl).name+(h.fav?" · 已收藏":"");
+      var s=document.createElement("div"); s.className="hist-src"; s.textContent=h.srcText;
+      var t=document.createElement("div"); t.className="hist-tgt"; t.textContent=h.translated;
+      var acts=document.createElement("div"); acts.className="hist-actions";
+
+      var speakBtn=document.createElement("button"); speakBtn.className="iconbtn"; speakBtn.textContent="朗讀譯文";
+      speakBtn.addEventListener("click",function(){ speak(h.translated,h.tl); });
+      var copyBtn=document.createElement("button"); copyBtn.className="iconbtn"; copyBtn.textContent="複製譯文";
+      copyBtn.addEventListener("click",function(){ copyText(h.translated); });
+      var favBtn=document.createElement("button"); favBtn.className="iconbtn";
+      favBtn.textContent=h.fav?"取消收藏":"收藏";
+      favBtn.setAttribute("aria-pressed", h.fav?"true":"false");
+      favBtn.addEventListener("click",function(){ h.fav=!h.fav; renderHistory(); syncTextFav(); });
+      var reuseBtn=document.createElement("button"); reuseBtn.className="iconbtn"; reuseBtn.textContent="帶回文字模式";
+      reuseBtn.addEventListener("click",function(){
+        state.src=h.sl; state.tgt=h.tl; syncLangs();
+        $("textInput").value=h.srcText; updateCount(); scheduleTextTranslate(100);
+        $("tab-text").click();
+      });
+      acts.appendChild(speakBtn); acts.appendChild(copyBtn); acts.appendChild(favBtn); acts.appendChild(reuseBtn);
+      card.appendChild(meta); card.appendChild(s); card.appendChild(t); card.appendChild(acts);
+      list.appendChild(card);
+    });
+  }
+  $("histAll").addEventListener("click",function(){
+    state.favOnly=false;
+    $("histAll").setAttribute("aria-pressed","true"); $("histFavOnly").setAttribute("aria-pressed","false");
+    renderHistory();
+  });
+  $("histFavOnly").addEventListener("click",function(){
+    state.favOnly=true;
+    $("histAll").setAttribute("aria-pressed","false"); $("histFavOnly").setAttribute("aria-pressed","true");
+    renderHistory();
+  });
+  $("histClear").addEventListener("click",function(){
+    state.history=[]; renderHistory(); syncTextFav(); toast("紀錄已清除");
+  });
+
+  /* ---------- speech synthesis (device voices) ---------- */
+  function speak(text, code){
+    if(!text) { toast("沒有可朗讀的內容"); return; }
+    if(!("speechSynthesis" in window)){ toast("這個瀏覽器不支援朗讀"); return; }
+    var speechCode=langOf(code).speech;
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang=speechCode; u.rate=0.95;
+    var voices=window.speechSynthesis.getVoices()||[];
+    var prefix=speechCode.split("-")[0].toLowerCase();
+    var match=null;
+    for(var i=0;i<voices.length;i++){
+      var vl=(voices[i].lang||"").toLowerCase().replace("_","-");
+      if(vl===speechCode.toLowerCase()){ match=voices[i]; break; }
+      if(!match && vl.indexOf(prefix)===0) match=voices[i];
+    }
+    if(match) u.voice=match;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+  if("speechSynthesis" in window){
+    window.speechSynthesis.getVoices();
+    if(window.speechSynthesis.addEventListener){
+      window.speechSynthesis.addEventListener("voiceschanged",function(){ window.speechSynthesis.getVoices(); });
+    }
+  }
+
+  /* ---------- speech recognition (microphone) ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var activeRec=null, activeBtn=null, activeDone=null;
+
+  function setListeningUI(btn, on){
+    if(!btn) return;
+    btn.classList.toggle("listening", !!on);
+    btn.setAttribute("aria-pressed", on?"true":"false");
+  }
+  function stopListening(){
+    if(activeRec){
+      var rec=activeRec; activeRec=null;
+      try{ rec.stop(); }catch(e){}
+    }
+    setListeningUI(activeBtn,false);
+    activeBtn=null;
+    if($("voiceHint")) $("voiceHint").textContent="點麥克風，開始說話";
+    var lbl=$("textMicLbl"); if(lbl) lbl.textContent="語音輸入";
+  }
+  var MIC_ERRORS={
+    "not-allowed":"麥克風權限被拒絕。請在瀏覽器網址列旁允許麥克風，再試一次。",
+    "service-not-allowed":"這個瀏覽器不允許語音辨識，請改用 Chrome 開啟本頁。",
+    "no-speech":"沒有聽到聲音，請靠近手機再說一次。",
+    "audio-capture":"找不到麥克風，請確認手機麥克風沒有被其他程式占用。",
+    "network":"語音辨識需要網路，請檢查連線後再試。",
+    "language-not-supported":"這個瀏覽器不支援所選語言的語音辨識，請換個語言或改打字。"
+  };
+  /* opts: {code, button, onInterim(text), onFinal(text), onError(msg)} */
+  function startListening(opts){
+    if(!SR){
+      var msg="這個瀏覽器不支援語音辨識。請用 Chrome 開啟本頁（Android 建議 Chrome，iPhone 建議 Safari 最新版），打字翻譯仍可使用。";
+      if(opts.onError) opts.onError(msg); else toast(msg);
+      return;
+    }
+    if(activeRec && activeBtn===opts.button){ stopListening(); return; }
+    stopListening();
+    if("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+    var rec=new SR();
+    rec.lang=langOf(opts.code).speech;
+    rec.interimResults=true;
+    rec.continuous=false;
+    rec.maxAlternatives=1;
+
+    var finalText="", interimText="", errored=false, finished=false;
+    activeRec=rec; activeBtn=opts.button; activeDone=opts;
+    setListeningUI(opts.button,true);
+
+    rec.onresult=function(e){
+      interimText="";
+      for(var i=e.resultIndex;i<e.results.length;i++){
+        var r=e.results[i];
+        if(r.isFinal) finalText+=r[0].transcript;
+        else interimText+=r[0].transcript;
+      }
+      var shown=(finalText+interimText).trim();
+      if(shown && opts.onInterim) opts.onInterim(shown);
+    };
+    rec.onerror=function(e){
+      errored=true;
+      var msg=MIC_ERRORS[e.error] || ("語音辨識出問題（"+e.error+"），請再試一次。");
+      if(e.error!=="aborted"){
+        if(opts.onError) opts.onError(msg); else toast(msg);
+      }
+    };
+    rec.onend=function(){
+      if(finished) return; finished=true;
+      if(activeRec===rec){ activeRec=null; setListeningUI(activeBtn,false); activeBtn=null; }
+      if($("voiceHint")) $("voiceHint").textContent="點麥克風，開始說話";
+      var lbl=$("textMicLbl"); if(lbl) lbl.textContent="語音輸入";
+      var text=(finalText||interimText).trim();
+      if(text && !errored && opts.onFinal) opts.onFinal(text);
+      else if(!text && !errored && opts.onError) opts.onError("沒有聽清楚，請再說一次。");
+    };
+    try{ rec.start(); }
+    catch(e){
+      activeRec=null; setListeningUI(opts.button,false); activeBtn=null;
+      if(opts.onError) opts.onError("麥克風啟動失敗，請再按一次。");
+    }
+  }
+
+  /* ---------- copy ---------- */
+  function copyText(text){
+    if(!text){ toast("沒有可複製的內容"); return; }
+    function done(){ toast("已複製"); }
+    function fallback(){
+      var ta=document.createElement("textarea");
+      ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ toast("複製失敗，請長按文字手動複製"); }
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    }else fallback();
+  }
+
+  /* ---------- text mode ---------- */
+  var textTimer=null, textSeq=0;
+  function updateCount(){ $("charCount").textContent=String($("textInput").value.length); }
+  function setTextStatus(msg,isErr){
+    var s=$("textStatus"); s.textContent=msg||""; s.classList.toggle("error",!!isErr);
+  }
+  function syncTextFav(){
+    var r=state.lastTextResult, pressed=false;
+    if(r){
+      for(var i=0;i<state.history.length;i++){
+        var h=state.history[i];
+        if(h.srcText===r.srcText && h.sl===r.sl && h.tl===r.tl && h.fav) pressed=true;
+      }
+    }
+    $("textFav").setAttribute("aria-pressed", pressed?"true":"false");
+  }
+  function scheduleTextTranslate(delay){
+    clearTimeout(textTimer);
+    textTimer=setTimeout(runTextTranslate, delay==null?600:delay);
+  }
+  function runTextTranslate(){
+    var text=$("textInput").value.trim();
+    var out=$("textOutput");
+    if(!text){
+      out.textContent="譯文會出現在這裡"; out.classList.add("placeholder");
+      $("textState").textContent=""; setTextStatus(""); state.lastTextResult=null; syncTextFav();
+      return;
+    }
+    var sl=state.src, tl=state.tgt, seq=++textSeq;
+    $("textState").textContent="翻譯中…"; setTextStatus("");
+    translate(text,sl,tl).then(function(translated){
+      if(seq!==textSeq) return;
+      out.textContent=translated; out.classList.remove("placeholder");
+      $("textState").textContent="";
+      state.lastTextResult={srcText:text,translated:translated,sl:sl,tl:tl};
+      addHistory(text,translated,sl,tl);
+      syncTextFav();
+    }).catch(function(){
+      if(seq!==textSeq) return;
+      $("textState").textContent="";
+      out.textContent="譯文會出現在這裡"; out.classList.add("placeholder");
+      state.lastTextResult=null; syncTextFav();
+      setTextStatus(FAIL_MSG, true);
+    });
+  }
+  $("textInput").addEventListener("input",function(){ updateCount(); scheduleTextTranslate(600); });
+  $("textClear").addEventListener("click",function(){
+    $("textInput").value=""; updateCount(); runTextTranslate(); $("textInput").focus();
+  });
+  $("textCopy").addEventListener("click",function(){
+    copyText(state.lastTextResult ? state.lastTextResult.translated : "");
+  });
+  $("textSpeakSrc").addEventListener("click",function(){
+    speak($("textInput").value.trim(), state.src);
+  });
+  $("textSpeakTgt").addEventListener("click",function(){
+    if(state.lastTextResult) speak(state.lastTextResult.translated, state.lastTextResult.tl);
+    else toast("還沒有譯文");
+  });
+  $("textFav").addEventListener("click",function(){
+    var r=state.lastTextResult;
+    if(!r){ toast("先翻譯一句，再按收藏"); return; }
+    var item=addHistory(r.srcText,r.translated,r.sl,r.tl);
+    item.fav=!item.fav; syncTextFav();
+    toast(item.fav?"已收藏，可在紀錄頁查看":"已取消收藏");
+  });
+  $("textMic").addEventListener("click",function(){
+    $("textMicLbl").textContent="聆聽中…再按停止";
+    startListening({
+      code:state.src, button:$("textMic"),
+      onInterim:function(t){ $("textInput").value=t; updateCount(); },
+      onFinal:function(t){
+        $("textInput").value=t; updateCount(); setTextStatus("");
+        scheduleTextTranslate(80);
+      },
+      onError:function(m){ setTextStatus(m,true); }
+    });
+  });
+
+  var chips=$("phraseChips");
+  PHRASES.forEach(function(p){
+    var b=document.createElement("button"); b.className="chip"; b.textContent=p["zh-TW"];
+    b.addEventListener("click",function(){
+      if(state.src!=="zh-TW" && state.src!=="zh-CN"){ setLang("src","zh-TW"); }
+      $("textInput").value=p["zh-TW"]; updateCount(); scheduleTextTranslate(60);
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+    chips.appendChild(b);
+  });
+
+  /* ---------- voice mode ---------- */
+  function setSpeakStatus(msg,isErr){
+    var s=$("speakStatus"); s.textContent=msg||""; s.classList.toggle("error",!!isErr);
+  }
+  function voiceTranslate(text){
+    var sl=state.src, tl=state.tgt;
+    var srcEl=$("speakSrcText"), tgtEl=$("speakTgtText");
+    srcEl.textContent=text; srcEl.classList.remove("placeholder");
+    tgtEl.textContent="翻譯中…"; tgtEl.classList.add("placeholder");
+    setSpeakStatus("",false);
+    translate(text,sl,tl).then(function(translated){
+      tgtEl.textContent=translated; tgtEl.classList.remove("placeholder");
+      state.lastSpeakResult={srcText:text,translated:translated,sl:sl,tl:tl};
+      addHistory(text,translated,sl,tl);
+      if(state.autoSpeak) speak(translated,tl);
+    }).catch(function(){
+      tgtEl.textContent="譯文會出現在這裡"; tgtEl.classList.add("placeholder");
+      setSpeakStatus(FAIL_MSG,true);
+    });
+  }
+  $("voiceGo").addEventListener("click",function(){
+    $("voiceHint").textContent="聆聽中…說完會自動翻譯，再按一次停止";
+    startListening({
+      code:state.src, button:$("voiceGo"),
+      onInterim:function(t){
+        var el=$("speakSrcText"); el.textContent=t; el.classList.remove("placeholder");
+        $("speakInput").value=t;
+      },
+      onFinal:function(t){
+        $("speakInput").value=t;
+        voiceTranslate(t);
+      },
+      onError:function(m){ setSpeakStatus(m,true); }
+    });
+  });
+  $("speakTypeGo").addEventListener("click",function(){
+    var text=$("speakInput").value.trim();
+    if(!text){ toast("先打一句話，或按麥克風說話"); $("speakInput").focus(); return; }
+    voiceTranslate(text);
+  });
+  $("speakAuto").addEventListener("click",function(){
+    state.autoSpeak=!state.autoSpeak;
+    this.setAttribute("aria-pressed", state.autoSpeak?"true":"false");
+    this.textContent="自動朗讀譯文："+(state.autoSpeak?"開":"關");
+  });
+  $("speakAgain").addEventListener("click",function(){
+    if(state.lastSpeakResult) speak(state.lastSpeakResult.translated, state.lastSpeakResult.tl);
+    else toast("還沒有譯文");
+  });
+  $("speakCopy").addEventListener("click",function(){
+    copyText(state.lastSpeakResult ? state.lastSpeakResult.translated : "");
+  });
+  if(!SR){
+    $("voiceSub").innerHTML="這個瀏覽器不支援語音辨識，麥克風無法使用。<br>請用 Chrome 開啟本頁再試；打字翻譯和朗讀仍可使用。";
+  }
+
+  /* ---------- conversation mode ---------- */
+  function setConvStatus(msg,isErr){
+    var s=$("convStatus"); s.textContent=msg||""; s.classList.toggle("error",!!isErr);
+  }
+  function convSend(side, presetText){
+    var fromCode = side==="bottom" ? state.src : state.tgt;
+    var toCode   = side==="bottom" ? state.tgt : state.src;
+    var input    = side==="bottom" ? $("convBottomInput") : $("convTopInput");
+    var myText   = side==="bottom" ? $("convBottomText") : $("convTopText");
+    var mySub    = side==="bottom" ? $("convBottomSub")  : $("convTopSub");
+    var otherText= side==="bottom" ? $("convTopText")    : $("convBottomText");
+    var otherSub = side==="bottom" ? $("convTopSub")     : $("convBottomSub");
+    var text=(presetText!=null ? presetText : input.value).trim();
+    if(!text){ toast("先說一句話或打字"); input.focus(); return; }
+    myText.textContent=text; myText.classList.remove("placeholder"); mySub.textContent="";
+    otherText.textContent="翻譯中…"; otherText.classList.add("placeholder"); otherSub.textContent="";
+    setConvStatus("",false);
+    translate(text,fromCode,toCode).then(function(translated){
+      otherText.textContent=translated; otherText.classList.remove("placeholder");
+      otherSub.textContent=text;
+      mySub.textContent=translated;
+      addHistory(text,translated,fromCode,toCode);
+      input.value="";
+      setConvStatus("",false);
+      speak(translated,toCode);
+    }).catch(function(){
+      otherText.textContent="這句翻不出來，請檢查網路再試";
+      otherText.classList.add("placeholder");
+      setConvStatus(FAIL_MSG,true);
+    });
+  }
+  function convMic(side){
+    var fromCode = side==="bottom" ? state.src : state.tgt;
+    var input    = side==="bottom" ? $("convBottomInput") : $("convTopInput");
+    var myText   = side==="bottom" ? $("convBottomText") : $("convTopText");
+    var btn      = side==="bottom" ? $("convBottomMic") : $("convTopMic");
+    setConvStatus("聆聽中（"+langOf(fromCode).name+"）…說完自動翻譯",false);
+    startListening({
+      code:fromCode, button:btn,
+      onInterim:function(t){
+        input.value=t;
+        myText.textContent=t; myText.classList.remove("placeholder");
+      },
+      onFinal:function(t){
+        input.value=t;
+        convSend(side,t);
+      },
+      onError:function(m){ setConvStatus(m,true); }
+    });
+  }
+  $("convBottomForm").addEventListener("submit",function(e){ e.preventDefault(); convSend("bottom"); });
+  $("convTopForm").addEventListener("submit",function(e){ e.preventDefault(); convSend("top"); });
+  $("convBottomMic").addEventListener("click",function(){ convMic("bottom"); });
+  $("convTopMic").addEventListener("click",function(){ convMic("top"); });
+
+  syncLangs();
+  updateCount();
+})();
+</script>
+</body>
+</html>
